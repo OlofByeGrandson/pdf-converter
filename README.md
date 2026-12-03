@@ -26,8 +26,6 @@ A ready-to-run `.exe` is available on the [Releases](../../releases) page, so no
    (or set `POPPLER_PATH` at the top of `pdf_converter.py`).
 
 
-The executable will be created in the `dist` folder.
-
 ## License
 
 [MIT](LICENSE)
