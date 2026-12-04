@@ -1,14 +1,24 @@
-from pdf2image import convert_from_path
-from PIL import Image
-from tkinter import *
-from tkinter import ttk, messagebox, filedialog
+import ctypes
 import os
 
-# If Poppler is not in PATH, enter its path below, e.g. r"C:\poppler-25.07.0\Library\bin"
+from pdf2image import convert_from_path
+from PIL import Image as PILImage
+from tkinter import *
+from tkinter import ttk, messagebox, filedialog
+
 POPPLER_PATH = None
 
 MODE_PDF2IMG = "PDF → JPG"
 MODE_IMG2PDF = "Images → PDF"
+
+
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)  
+except Exception:
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()  
+    except Exception:
+        pass  # non-Windows system or API unavailable - keep default behaviour
 
 
 def pdf2img(pdf_path):
@@ -46,7 +56,7 @@ def img2pdf(image_paths):
         return None  # user cancelled saving
 
     # PDF doesn't support transparency, so convert images to RGB
-    images = [Image.open(path).convert("RGB") for path in image_paths]
+    images = [PILImage.open(path).convert("RGB") for path in image_paths]
     images[0].save(output_file, "PDF", save_all=True, append_images=images[1:])
 
     return f"Created PDF from {len(images)} image(s):\n{output_file}"
@@ -99,19 +109,27 @@ master = Tk()
 master.title("PDF ⇄ JPG Converter")
 master.resizable(False, False)
 
-Label(master, text="Mode:").grid(row=0, column=0, sticky=W, padx=5, pady=5)
+scale = master.winfo_fpixels("1i") / 96
+
+
+def px(n):
+    """Convert a pixel value 'as at 100%' to the current screen scaling."""
+    return int(round(n * scale))
+
+
+Label(master, text="Mode:").grid(row=0, column=0, sticky=W, padx=px(5), pady=px(5))
 mode = ttk.Combobox(master, values=[MODE_PDF2IMG, MODE_IMG2PDF], state="readonly", width=25)
 mode.current(0)
-mode.grid(row=0, column=1, sticky=W, padx=5, pady=5)
+mode.grid(row=0, column=1, sticky=W, padx=px(5), pady=px(5))
 mode.bind("<<ComboboxSelected>>", change_mode)
 
 label = Label(master, text="PDF file:")
-label.grid(row=1, column=0, sticky=W, padx=5, pady=5)
+label.grid(row=1, column=0, sticky=W, padx=px(5), pady=px(5))
 
 e1 = Entry(master, width=50)
-e1.grid(row=1, column=1, padx=5, pady=5)
+e1.grid(row=1, column=1, padx=px(5), pady=px(5))
 
-Button(master, text="Browse…", command=select_files).grid(row=1, column=2, padx=5, pady=5)
-Button(master, text="Convert", command=convert, width=15).grid(row=2, column=1, pady=10)
+Button(master, text="Browse…", command=select_files).grid(row=1, column=2, padx=px(5), pady=px(5))
+Button(master, text="Convert", command=convert, width=15).grid(row=2, column=1, pady=px(10))
 
 mainloop()
